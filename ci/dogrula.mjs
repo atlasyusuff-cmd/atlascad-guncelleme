@@ -129,7 +129,8 @@ const lisansDurumu = async () => JSON.parse(await calistir('return JSON.stringif
 /** Programı geçici profille açar ve CDP'ye bağlanır. `ek`: ek Chromium bayrakları (ekran kartsız makinede yazılım çizici). */
 async function baslat(ek = []) {
   cikisKodu = null;
-  surec = spawn(ikili, [`--remote-debugging-port=${kapi}`, `--user-data-dir=${profil}`, ...ek], { stdio: ['ignore', 'pipe', 'pipe'] });
+  // K-116: ilk açılış kaydı canlı sunucuya gitmesin (ulaşılamayan adres → pencere çıkmaz)
+  surec = spawn(ikili, [`--remote-debugging-port=${kapi}`, `--user-data-dir=${profil}`, ...ek], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ATLAS_KAYIT_ADRES: 'http://127.0.0.1:9/' } });
   surec.stdout.on('data', (b) => gunluk.push(String(b)));
   surec.stderr.on('data', (b) => gunluk.push(String(b)));
   surec.on('exit', (k, s) => { cikisKodu = `${k ?? ''}${s ?? ''}`; });
