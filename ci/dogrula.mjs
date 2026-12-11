@@ -126,11 +126,18 @@ const sayfaGoruntu = async (ad) => {
 };
 const lisansDurumu = async () => JSON.parse(await calistir('return JSON.stringify(await window.api.lisansDurumu());'));
 
+// K-130 F4: satış derlemesi CDP (--remote-debugging-port) ile açılınca hemen kapanır; paket testi kapısını yalnız ATLAS_PAKET_TESTI
+// anahtarı açar. Bu betik HERKESE AÇIK güncelleme deposuna düz metin gider: anahtar buraya YAZILMAZ, Actions gizli değişkeninden
+// (secrets.ATLAS_PAKET_TESTI → adımın env'i) gelir ve aşağıdaki spawn'da process.env ile programa geçer.
+if (!process.env.ATLAS_PAKET_TESTI) {
+  console.log('UYARI: ATLAS_PAKET_TESTI tanımlı değil. Satış derlemesi uzaktan hata ayıklamayla açılınca kapanır; doğrulama "program kapandı" hatası verebilir. mac.yml\'deki doğrulama adımına secrets.ATLAS_PAKET_TESTI eklenmeli.');
+}
+
 /** Programı geçici profille açar ve CDP'ye bağlanır. `ek`: ek Chromium bayrakları (ekran kartsız makinede yazılım çizici). */
 async function baslat(ek = []) {
   cikisKodu = null;
   // K-116: ilk açılış kaydı canlı sunucuya gitmesin (ulaşılamayan adres → pencere çıkmaz)
-  surec = spawn(ikili, [`--remote-debugging-port=${kapi}`, `--user-data-dir=${profil}`, ...ek], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ATLAS_KAYIT_ADRES: 'http://127.0.0.1:9/' } });
+  surec = spawn(ikili, [`--remote-debugging-port=${kapi}`, `--user-data-dir=${profil}`, ...ek], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ATLAS_KAYIT_ADRES: 'http://127.0.0.1:9/', ...(process.env.ATLAS_PAKET_TESTI ? { ATLAS_PAKET_TESTI: process.env.ATLAS_PAKET_TESTI } : {}) } });
   surec.stdout.on('data', (b) => gunluk.push(String(b)));
   surec.stderr.on('data', (b) => gunluk.push(String(b)));
   surec.on('exit', (k, s) => { cikisKodu = `${k ?? ''}${s ?? ''}`; });
