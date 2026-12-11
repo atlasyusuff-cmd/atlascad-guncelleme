@@ -22,8 +22,10 @@ on:
         required: false
         default: arm64,x64
 
-permissions:
-  contents: write
+# K-130: iş akışı düzeyinde hiçbir yetki yok; yetki yalnız işte ve yalnız gereken kadar verilir.
+# contents: write gerekli: taslak yayındaki şifreli kaynak yalnız yazma yetkisiyle görünür (kaynak-coz.mjs) ve Doğrula adımı
+# taslak yayına makine kodu yükleyip deneme lisansını okur (dogrula.mjs).
+permissions: {}
 
 concurrency:
   group: mac-paketi
@@ -42,6 +44,8 @@ jobs:
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    permissions:
+      contents: write
     env:
       SECILI: ${{ contains(inputs.mimariler, matrix.mimari) }}
       KAYNAK_NO: ${{ inputs.kaynak }}
@@ -49,8 +53,13 @@ jobs:
       ETIKET: ${{ inputs.etiket }}
       MIMARI: ${{ matrix.mimari }}
     steps:
+      # K-130: belirteç .git/config'e yazılmaz (npm paketlerinin kurulum betikleri okuyamasın). Sonraki adımlar git kullanmaz;
+      # belirteç gereken iki adıma (Kaynağı çöz, Doğrula) GH_TOKEN olarak açıkça verilir.
+      # Eylemler henüz commit SHA'sına sabitlenmedi: SHA ağdan doğrulanamadı (K-130 F2 raporu).
       - uses: actions/checkout@v5
         if: env.SECILI == 'true'
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         if: env.SECILI == 'true'
@@ -77,13 +86,14 @@ jobs:
         if: env.SECILI == 'true'
         continue-on-error: true
         working-directory: ${{ runner.temp }}/kaynak
-        run: npx vitest run tests/k068Mac.test.ts tests/k068MacGercek.test.ts --reporter=dot
+        # K-130: --silent → testlerin konsol çıktısı herkese açık günlüğe basılmaz
+        run: npx vitest run tests/k068Mac.test.ts tests/k068MacGercek.test.ts --reporter=dot --silent
 
       - name: Örnek mutfak dosyası (Finder'dan .mcad açma denemesi için)
         if: env.SECILI == 'true'
         continue-on-error: true
         working-directory: ${{ runner.temp }}/kaynak
-        run: ORNEK_MCAD="$RUNNER_TEMP/Ornek Mutfak.mcad" npx vitest run --config vitest.betik.config.mts scripts/mac-ci/ornek.betik.ts --reporter=dot
+        run: ORNEK_MCAD="$RUNNER_TEMP/Ornek Mutfak.mcad" npx vitest run --config vitest.betik.config.mts scripts/mac-ci/ornek.betik.ts --reporter=dot --silent
 
       - name: Paketle (dmg)
         if: env.SECILI == 'true'
@@ -98,6 +108,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ORNEK_MCAD: ${{ runner.temp }}/Ornek Mutfak.mcad
+          # K-130 F5: satış derlemesi uzaktan hata ayıklamayla açılınca kapanır; paket testi kapısı bununla açılır (mac-derle.mjs yazar)
+          ATLAS_PAKET_TESTI: ${{ secrets.ATLAS_PAKET_TESTI }}
         run: node ci/dogrula.mjs "$RUNNER_TEMP/kaynak" "$RUNNER_TEMP/kanit" "$MIMARI" "$ETIKET" "$YAYIN_NO"
 
       - name: Yapıtları topla, kaynağı sil
