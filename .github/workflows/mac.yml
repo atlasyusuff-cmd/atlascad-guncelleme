@@ -39,7 +39,9 @@ jobs:
       matrix:
         include:
           - mimari: arm64
-            runner: macos-15
+            # 23 Aralık 2026: macos-15 (arm64) havuzunda yer yoktu, iş 15 dk sırada bekleyip iptal oldu (actions/runner-images#15291);
+            # macos-14 de Apple Silicon. Havuz düzelince macos-15'e dönülebilir.
+            runner: macos-14
           - mimari: x64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
