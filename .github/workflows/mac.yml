@@ -39,9 +39,9 @@ jobs:
       matrix:
         include:
           - mimari: arm64
-            # 23 Aralık 2026: macos-15 (arm64) havuzunda yer yoktu, iş 15 dk sırada bekleyip iptal oldu (actions/runner-images#15291);
-            # macos-14 de Apple Silicon. Havuz düzelince macos-15'e dönülebilir.
-            runner: macos-14
+            # 23 Aralık 2026: macos-15 (arm64) havuzunda yer yoktu, iş 15 dk sırada bekleyip iptal oldu ("Due to capacity constraints…").
+            # macos-14 denendi: "configuration 'macos-14-arm64-us-default' is not supported". Çare beklemek ve yeniden denemek.
+            runner: macos-15
           - mimari: x64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
